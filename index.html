@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Document Analyzer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #111827; --surface-dark: rgba(31, 41, 55, 0.8); --text-dark: #e5e7eb; --primary-dark: #3b82f6; --border-dark: #374151;
+            --bg-light: #f9fafb; --surface-light: rgba(255, 255, 255, 0.8); --text-light: #111827; --primary-light: #2563eb; --border-light: #e5e7eb;
+        }
+        [data-theme="dark"] { --bg-color: var(--bg-dark); --surface-color: var(--surface-dark); --text-color: var(--text-dark); --primary-color: var(--primary-dark); --border-color: var(--border-dark); --box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        [data-theme="light"] { --bg-color: var(--bg-light); --surface-color: var(--surface-light); --text-color: var(--text-light); --primary-color: var(--primary-light); --border-color: var(--border-light); --box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        
+        * { box-sizing: border-box; transition: background-color 0.3s ease, color 0.3s ease; }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-color); 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden; 
+            position: relative;
+        }
+
+        /* --- ✨ NEW: Aurora Background Effect --- */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(59, 130, 246, 0.15), transparent 40%);
+            z-index: -1;
+            transition: background 0.2s ease-out;
+        }
+
+        .app-layout { display: flex; width: 100%; height: 100%; }
+        
+        .sidebar { 
+            width: 320px; 
+            background-color: var(--surface-color); 
+            backdrop-filter: blur(10px); /* Glassmorphism Effect */
+            padding: 1.5rem; 
+            border-right: 1px solid var(--border-color); 
+            display: flex; flex-direction: column; 
+            /* --- ✨ NEW: Entry Animation --- */
+            opacity: 0;
+            transform: translateX(-100%);
+            animation: slideInLeft 0.8s 0.2s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .main-content { 
+            flex-grow: 1; 
+            padding: 2rem; 
+            overflow-y: auto;
+            /* --- ✨ NEW: Entry Animation --- */
+            opacity: 0;
+            transform: translateX(100%);
+            animation: slideInRight 0.8s 0.2s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        @keyframes slideInLeft { to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideInRight { to { opacity: 1; transform: translateX(0); } }
+
+        /* Other styles are mostly the same... */
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .sidebar-header h1 { font-size: 1.5rem; color: var(--primary-color); margin: 0; }
+        #theme-toggle { background: transparent; border: 1px solid var(--border-color); color: var(--text-color); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+        .menu-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-color); opacity: 0.6; margin: 1.5rem 0 0.5rem 0; }
+        .tab-buttons { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+        .tab-button { padding: 0.75rem 1rem; border: none; background-color: transparent; color: var(--text-color); font-weight: 500; border-radius: 8px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 0.75rem; }
+        .tab-button.active, .tab-button:hover { background-color: var(--primary-color); color: white; transform: scale(1.02); }
+        #pdfInput, #urlInput { display: none; }
+        .input-wrapper, .upload-wrapper { position: relative; }
+        textarea, input[type="text"] { width: 100%; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; color: var(--text-color); font-size: 1rem; }
+        textarea { height: 250px; resize: vertical; }
+        
+        /* --- ✨ NEW: Interactive Drag & Drop Style --- */
+        .upload-wrapper { border: 2px dashed var(--border-color); border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; transition: border-color 0.3s ease, background-color 0.3s ease; }
+        .upload-wrapper.dragover { border-color: var(--primary-color); background-color: rgba(59, 130, 246, 0.1); }
+        .upload-wrapper i { font-size: 2rem; color: var(--primary-color); }
+        .upload-wrapper p { margin: 0.5rem 0 0 0; }
+        #pdf-file-name { margin-top: 1rem; color: var(--primary-color); font-weight: 500; }
+        
+        .options { margin-top: 1.5rem; }
+        .option-group { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; background-color: var(--bg-color); border: 1px solid var(--border-color); padding: 0.75rem; border-radius: 8px; }
+        select { background-color: var(--surface-color); color: var(--text-color); border: none; padding: 0.5rem; border-radius: 6px; }
+        
+        #summarizeBtn { width: 100%; padding: 1rem; font-size: 1.1rem; font-weight: 600; color: white; background: linear-gradient(90deg, var(--primary-color), #6366f1); border: none; border-radius: 8px; cursor: pointer; margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 0.5rem; }
+        #summarizeBtn .loader { width: 20px; height: 20px; border: 3px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; display: none; }
+        #summarizeBtn.loading .loader { display: block; }
+        #summarizeBtn.loading span { display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .output-panel { background-color: var(--surface-color); backdrop-filter: blur(10px); border-radius: 16px; padding: 1.5rem; box-shadow: var(--box-shadow); border: 1px solid var(--border-color); height: 100%; display: flex; flex-direction: column; }
+        .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-shrink: 0; }
+        .output-header h2 { margin: 0; }
+        .output-actions button { background: transparent; border: 1px solid var(--border-color); color: var(--text-color); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; margin-left: 0.5rem; }
+        .stats-bar { display: flex; gap: 1.5rem; font-size: 0.9rem; color: var(--text-color); opacity: 0.7; margin-bottom: 1rem; flex-shrink: 0; }
+        #summaryOutput { flex-grow: 1; overflow-y: auto; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; white-space: pre-wrap; }
+
+        /* --- ✨ NEW: Skeleton Loader --- */
+        .skeleton { animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        .skeleton-line { height: 1.2rem; background-color: var(--border-color); border-radius: 4px; margin-bottom: 0.75rem; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1><i class="fas fa-brain"></i> AI Analyzer</h1>
+            <button id="theme-toggle"><i class="fas fa-sun"></i></button>
+        </div>
+        <p class="menu-title">Input Source</p>
+        <div class="tab-buttons">
+            <button class="tab-button active" data-tab="text"><i class="fas fa-file-alt"></i> Paste Text</button>
+            <button class="tab-button" data-tab="url"><i class="fas fa-link"></i> From URL</button>
+            <button class="tab-button" data-tab="pdf"><i class="fas fa-file-pdf"></i> Upload PDF</button>
+        </div>
+        <div id="textInput" class="input-wrapper">
+            <textarea id="originalText" placeholder="Enter text to summarize..."></textarea>
+        </div>
+        <div id="urlInput" class="input-wrapper">
+            <input type="text" id="articleUrl" placeholder="Enter article URL...">
+        </div>
+        <div id="pdfInput" class="input-wrapper">
+            <input type="file" id="pdfFile" accept=".pdf" hidden>
+            <div class="upload-wrapper">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>Click to browse or drag & drop</p>
+            </div>
+            <p id="pdf-file-name"></p>
+        </div>
+        <div class="options">
+             <p class="menu-title">Settings</p>
+            <div class="option-group">
+                <label for="summaryLength">Summary Length:</label>
+                <select id="summaryLength">
+                    <option value="short">Short</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="long">Long</option>
+                </select>
+            </div>
+            <div class="option-group">
+                <label for="summaryFormat">Output Format:</label>
+                <select id="summaryFormat">
+                    <option value="paragraph" selected>Paragraph</option>
+                    <option value="bullets">Bullet Points</option>
+                </select>
+            </div>
+        </div>
+        <button id="summarizeBtn">
+            <span><i class="fas fa-cogs"></i> Generate Summary</span>
+            <div class="loader"></div>
+        </button>
+    </nav>
+    <main class="main-content">
+        <div class="output-panel">
+            <div class="output-header">
+                <h2><i class="fas fa-magic-wand-sparkles"></i> AI Generated Summary</h2>
+                <div class="output-actions">
+                    <button id="copyBtn"><i class="fas fa-copy"></i> Copy</button>
+                    <button id="downloadBtn"><i class="fas fa-download"></i> Download</button>
+                </div>
+            </div>
+            <div class="stats-bar">
+                <span id="wordCountStat"><strong>Words:</strong> 0</span>
+                <span id="readTimeStat"><strong>Read Time:</strong> 0 min</span>
+            </div>
+            <div id="summaryOutput">
+                <p>Your summary will appear here...</p>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- ✨ NEW: Aurora Effect Logic ---
+    document.body.addEventListener('mousemove', e => {
+        document.body.style.setProperty('--mouse-x', `${e.clientX}px`);
+        document.body.style.setProperty('--mouse-y', `${e.clientY}px`);
+    });
+    
+    // Selectors
+    const summarizeBtn = document.getElementById('summarizeBtn');
+    const summaryOutput = document.getElementById('summaryOutput');
+    const pdfFileInput = document.getElementById('pdfFile');
+    const pdfFileName = document.getElementById('pdf-file-name');
+    const uploadWrapper = document.querySelector('.upload-wrapper');
+    // ... other selectors are the same ...
+    const themeToggle = document.getElementById('theme-toggle');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const tabs = document.querySelectorAll('.tab-button');
+    const inputDivs = { text: document.getElementById('textInput'), url: document.getElementById('urlInput'), pdf: document.getElementById('pdfInput') };
+    const wordCountStat = document.getElementById('wordCountStat');
+    const readTimeStat = document.getElementById('readTimeStat');
+
+
+    // Theme Toggle (same)
+    themeToggle.addEventListener('click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        themeToggle.innerHTML = newTheme === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+    });
+
+    // Tab Functionality (same)
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            Object.values(inputDivs).forEach(div => div.style.display = 'none');
+            inputDivs[tab.dataset.tab].style.display = 'block';
+        });
+    });
+    
+    // --- ✨ NEW: Drag & Drop Logic ---
+    uploadWrapper.addEventListener('click', () => pdfFileInput.click());
+    
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        uploadWrapper.addEventListener(eventName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+        }, false);
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        uploadWrapper.addEventListener(eventName, () => uploadWrapper.classList.add('dragover'), false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        uploadWrapper.addEventListener(eventName, () => uploadWrapper.classList.remove('dragover'), false);
+    });
+
+    uploadWrapper.addEventListener('drop', e => {
+        pdfFileInput.files = e.dataTransfer.files;
+        pdfFileName.textContent = pdfFileInput.files[0].name;
+    });
+    
+    pdfFileInput.addEventListener('change', () => {
+        pdfFileName.textContent = pdfFileInput.files.length > 0 ? pdfFileInput.files[0].name : '';
+    });
+
+    // Summarize Button Click (with new Skeleton Loader)
+    summarizeBtn.addEventListener('click', async () => {
+        // ... (request preparation logic is the same)
+        const activeTab = document.querySelector('.tab-button.active').dataset.tab;
+        const summaryLength = document.getElementById('summaryLength').value;
+        const summaryFormat = document.getElementById('summaryFormat').value;
+        let requestBody;
+        let headers = {};
+        if (activeTab === 'text' || activeTab === 'url') {
+            const content = (activeTab === 'text') ? document.getElementById('originalText').value : document.getElementById('articleUrl').value;
+            if (!content.trim()) { alert(`Please enter ${activeTab} to summarize.`); return; }
+            headers['Content-Type'] = 'application/json';
+            requestBody = JSON.stringify({ type: activeTab, content: content, length: summaryLength, format: summaryFormat });
+        } else {
+            if (pdfFileInput.files.length === 0) { alert('Please select a PDF file.'); return; }
+            const formData = new FormData();
+            formData.append('file', pdfFileInput.files[0]);
+            formData.append('length', summaryLength);
+            formData.append('format', summaryFormat);
+            requestBody = formData;
+        }
+
+        summarizeBtn.classList.add('loading');
+        
+        // --- ✨ NEW: Show Skeleton Loader ---
+        summaryOutput.innerHTML = `
+            <div class="skeleton">
+                <div class="skeleton-line" style="width: 90%;"></div>
+                <div class="skeleton-line" style="width: 80%;"></div>
+                <div class="skeleton-line" style="width: 95%;"></div>
+                <div class="skeleton-line" style="width: 75%;"></div>
+            </div>`;
+        updateStats(0);
+
+        try {
+            const response = await fetch('http://127.0.0.1:5000/summarize', {
+                method: 'POST',
+                headers: headers,
+                body: requestBody
+            });
+
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            
+            const data = await response.json();
+            // --- ✨ NEW: Use TypeWriter for display ---
+            typeWriter(data.summary, summaryFormat);
+
+        } catch (error) {
+            summaryOutput.innerHTML = `<p style="color: red;">Error: Could not get summary. ${error.message}</p>`;
+        } finally {
+            summarizeBtn.classList.remove('loading');
+        }
+    });
+
+    // --- ✨ NEW: AI Typing Animation Function ---
+    function typeWriter(text, format) {
+        let i = 0;
+        const speed = 10; // Typing speed in ms
+        summaryOutput.innerHTML = ''; // Clear skeleton loader
+        
+        function type() {
+            if (i < text.length) {
+                summaryOutput.innerHTML += text.charAt(i);
+                i++;
+                summaryOutput.scrollTop = summaryOutput.scrollHeight; // Auto-scroll
+                setTimeout(type, speed);
+            } else {
+                // Once typing is done, format it if it's bullet points
+                if (format === 'bullets') {
+                    const points = summaryOutput.innerText.split(/\*|\- /).filter(p => p.trim() !== '');
+                    summaryOutput.innerHTML = '<ul>' + points.map(p => `<li>${p.trim()}</li>`).join('') + '</ul>';
+                }
+                updateStats(summaryOutput.innerText.split(/\s+/).filter(Boolean).length);
+            }
+        }
+        type();
+    }
+    
+    function updateStats(wordCount) { /* (same as before) */ }
+    copyBtn.addEventListener('click', () => { /* (same as before) */ });
+    downloadBtn.addEventListener('click', () => { /* (same as before) */ });
+});
+</script>
+</body>
+</html>

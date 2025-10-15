@@ -1,0 +1,114 @@
+🚀 AI Document Analyzer (Smart Text Summarizer)
+Welcome to the AI Document Analyzer, a powerful and visually stunning tool designed to summarize large amounts of text from various sources. Built with a dynamic, user-friendly interface and powered by Google's Gemini Pro, this application makes information consumption faster and more efficient.
+
+This project was created by Lokesh with a focus on a modern, animated, and highly interactive user experience.
+
+✨ Features
+This application is packed with modern features to provide a seamless and professional experience:
+
+Multiple Input Sources: Summarize content directly from:
+
+📝 Pasted Text: Copy and paste any text into the editor.
+
+🔗 Live URLs: Provide a URL, and the app will scrape and summarize the content.
+
+📄 PDF Upload: Upload PDF documents directly for analysis.
+
+Advanced AI Customization:
+
+Adjustable Length: Choose between Short, Medium, or Long summaries.
+
+Flexible Formatting: Get your summary as a clean Paragraph or easy-to-scan Bullet Points.
+
+Stunning User Interface:
+
+✨ Animated Aurora Background: An interactive, glowing background that follows your mouse movements.
+
+🌓 Dark/Light Mode: Switch between themes for comfortable viewing.
+
+🤖 AI Typing Animation: Watch the summary get generated in real-time, word by word.
+
+** professional Skeleton Loaders**: A shimmering loading state while the AI is processing.
+
+User-Friendly Tools:
+
+📊 Analysis Stats: Instantly see the word count and estimated reading time of the generated summary.
+
+📋 Copy & ⬇️ Download: Easily copy the summary to your clipboard or download it as a .txt file.
+
+🛠️ Tech Stack
+This project uses a modern set of technologies for a robust and efficient performance.
+
+Frontend: HTML5, CSS3, JavaScript (No frameworks, pure vanilla JS for performance)
+
+Backend: Python with Flask Framework
+
+AI Model: Google Gemini Pro via the google-generativeai library
+
+Core Python Libraries:
+
+PyPDF2 for PDF text extraction
+
+BeautifulSoup4 for web scraping
+
+requests for HTTP requests
+
+⚙️ Setup and Installation
+To run this project on your local machine, please follow these steps:
+
+1. Prerequisites:
+
+Python 3.8 or newer installed on your system.
+
+pip (Python package installer).
+
+2. Clone the Repository:
+
+git clone [https://github.com/your-username/ai-document-analyzer.git](https://github.com/your-username/ai-document-analyzer.git)
+cd ai-document-analyzer
+
+3. Create a Virtual Environment (Recommended):
+
+# For Windows
+python -m venv venv
+venv\Scripts\activate
+
+# For macOS/Linux
+python3 -m venv venv
+source venv/bin/activate
+
+4. Install Dependencies:
+All required Python libraries are listed in the requirements.txt file. Install them with a single command:
+
+pip install -r requirements.txt
+
+5. Set Up Environment Variables:
+
+Create a new file named .env in the root of your project directory.
+
+Open the .env file and add your Google Gemini API key like this:
+
+GEMINI_API_KEY="YOUR_API_KEY_HERE"
+
+6. Run the Application:
+
+Start the Flask backend server:
+
+python app.py
+
+The server will start running at http://127.0.0.1:5000/.
+
+7. Open in Browser:
+
+Open your web browser and navigate to http://127.0.0.1:5000/. The application's UI should load perfectly.
+
+usage
+Select Input Source: Choose between Text, URL, or PDF from the sidebar menu.
+
+Provide Content: Paste your text, enter a URL, or upload a PDF file.
+
+Customize Settings: Select your desired summary length and output format.
+
+Generate: Click the "Generate Summary" button.
+
+View & Use: Watch the AI generate the summary. Once complete, you can read, copy, or download it.
